@@ -95,6 +95,23 @@ def setup_cartopy_axes(
     return ax
 
 
+def set_global_if_flat(ax: plt.Axes, x: ArrayLike, y: ArrayLike) -> None:
+    """
+    Show the whole sphere when every point has the same azimuth or the same
+    elevation (for instance a 2D cloud or layout). The automatic limits of
+    the map then have zero width or height and the figure cannot be drawn.
+
+    Args:
+        ax (plt.Axes): Cartopy GeoAxes with the points already plotted.
+        x (ArrayLike): azimuth of the points, in degrees.
+        y (ArrayLike): elevation of the points, in degrees.
+    """
+    x = np.asarray(x)
+    y = np.asarray(y)
+    if x.size == 0 or np.ptp(x) == 0 or np.ptp(y) == 0:
+        cast(cgeo.GeoAxes, ax).set_global()
+
+
 def cartopy_scatter(
     x: ArrayLike,
     y: ArrayLike,
@@ -125,6 +142,7 @@ def cartopy_scatter(
         transform=data_crs,
     )
 
+    set_global_if_flat(ax, x, y)
     sc.set_clim(*clim)
     cbar = plt.colorbar(sc, ax=ax, label=label)
     ax.set_title(title)

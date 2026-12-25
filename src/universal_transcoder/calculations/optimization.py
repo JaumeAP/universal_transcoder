@@ -123,13 +123,6 @@ def optimize(info: Dict[str, Any]) -> NpArray:
             # D= Dspk x T
             D = jnp.dot(info["Dspk"], T_optimized)
 
-        # Save T
-        if info["save_results"]:
-            folder = Path("saved_results") / info["results_file_name"]
-            name = folder / (info["results_file_name"] + ".npy")
-            folder.mkdir(parents=True, exist_ok=True)
-            np.save(name, T_optimized)
-
         if "cloud_plots" in info:
             # Resulting speaker signals
             speaker_signals = jnp.dot(info["input_matrix_plots"], D.T)
@@ -215,6 +208,16 @@ def bfgs_optim(
     execution_time = time.time() - start_time
 
     print("Optimization time ", execution_time)
+
+    # Save T before the log and the plots, so that a failure there does not
+    # lose the result of the optimization
+    if save_results and type(results_file_name) is str:
+        folder = Path("saved_results") / results_file_name
+        folder.mkdir(parents=True, exist_ok=True)
+        np.save(
+            folder / (results_file_name + ".npy"),
+            np.array(dec_matrix_bfgs).reshape(current_state.transcoding_matrix_shape),
+        )
 
     # Optimization Log
     if show_results or save_results:
