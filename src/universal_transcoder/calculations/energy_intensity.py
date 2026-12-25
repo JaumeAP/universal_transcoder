@@ -44,7 +44,7 @@ def energy_calculation(speaker_signals: ArrayLike) -> JaxArray:
     """
 
     # Calculate energy
-    energy = jnp.array(jnp.sum(speaker_signals**2, axis=1), dtype=jnp.float32)
+    energy = jnp.sum(jnp.asarray(speaker_signals) ** 2, axis=1)
 
     return energy
 

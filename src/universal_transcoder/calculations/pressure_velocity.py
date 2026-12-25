@@ -44,7 +44,7 @@ def pressure_calculation(speaker_signals: ArrayLike) -> JaxArray:
     """
 
     # Calculate pressure
-    pressure = jnp.array(jnp.sum(speaker_signals, axis=1), dtype=jnp.float32)
+    pressure = jnp.sum(jnp.asarray(speaker_signals), axis=1)
 
     return pressure
 
