@@ -68,7 +68,7 @@ input_layout = MyCoordinates.mult_points(
 
 # Cloud of points to be encoded in input format (7.1.4)
 t_design_input = (
-    basepath / "universal_transcoder" / "encoders" / "t-design" / "des.3.56.9.txt"
+    basepath / "src" / "universal_transcoder" / "encoders" / "t_design" / "des.3.56.9.txt"
 )
 cloud_optimization_list = [
     get_equi_t_design_points(t_design_input, False),
@@ -86,7 +86,7 @@ input_matrix_optimization = get_input_channels_vbap(cloud_optimization, input_la
 
 # Set of virtual output speakers
 t_design_output = (
-    basepath / "universal_transcoder" / "encoders" / "t-design" / "des.3.60.10.txt"
+    basepath / "src" / "universal_transcoder" / "encoders" / "t_design" / "des.3.60.10.txt"
 )
 output_layout, _ = mix_clouds_of_points(
     [
