@@ -24,8 +24,8 @@ NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVE
 POSSIBILITY OF SUCH DAMAGE.
 """
 
-import os
 import time
+import warnings
 from typing import Dict, Any
 from pathlib import Path
 
@@ -48,8 +48,6 @@ from universal_transcoder.plots_and_logs.write_logs import (
     write_optimization_log,
     save_results,
 )
-
-os.environ["JAX_ENABLE_X64"] = "1"
 
 
 def optimize(info: Dict[str, Any]) -> NpArray:
@@ -122,13 +120,6 @@ def optimize(info: Dict[str, Any]) -> NpArray:
         if "Dspk" in info.keys():
             # D= Dspk x T
             D = jnp.dot(info["Dspk"], T_optimized)
-
-        # Save T
-        if info["save_results"]:
-            folder = Path("saved_results") / info["results_file_name"]
-            name = folder / (info["results_file_name"] + ".npy")
-            folder.mkdir(parents=True, exist_ok=True)
-            np.save(name, T_optimized)
 
         if "cloud_plots" in info:
             # Resulting speaker signals
@@ -208,6 +199,21 @@ def bfgs_optim(
         callback=callback_func,
     )
 
+    # BFGS can stop without reaching its tolerance. The sparsity terms and the
+    # linear terms of the cost function are not differentiable where a gain is
+    # zero, and a minimum on such a point ends like this.
+    if not optimization_result.success:
+        warnings.warn(
+            "BFGS stopped without meeting its convergence tolerance after "
+            f"{optimization_result.nit} iterations: {optimization_result.message} "
+            f"Final cost {float(optimization_result.fun):.6g}, gradient norm "
+            f"{float(np.linalg.norm(optimization_result.jac)):.3g}. "
+            "This is expected with sparsity or linear terms, which are not "
+            "differentiable where a gain is zero; otherwise check the result.",
+            RuntimeWarning,
+            stacklevel=3,
+        )
+
     # Final flatten optimised matrix
     dec_matrix_bfgs = optimization_result.x
 
@@ -215,6 +221,16 @@ def bfgs_optim(
     execution_time = time.time() - start_time
 
     print("Optimization time ", execution_time)
+
+    # Save T before the log and the plots, so that a failure there does not
+    # lose the result of the optimization
+    if save_results and type(results_file_name) is str:
+        folder = Path("saved_results") / results_file_name
+        folder.mkdir(parents=True, exist_ok=True)
+        np.save(
+            folder / (results_file_name + ".npy"),
+            np.array(dec_matrix_bfgs).reshape(current_state.transcoding_matrix_shape),
+        )
 
     # Optimization Log
     if show_results or save_results:

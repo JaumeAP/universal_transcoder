@@ -47,7 +47,7 @@ basepath = Path(__file__).resolve().parents[1]
 # USAT #######################################################
 # Cloud of points to be encoded in input format (5OA)
 t_design = (
-    basepath / "universal_transcoder" / "encoders" / "t-design" / "des.3.56.9.txt"
+    basepath / "src" / "universal_transcoder" / "encoders" / "t_design" / "des.3.56.9.txt"
 )
 cloud_optimization = get_equi_t_design_points(t_design, False)
 

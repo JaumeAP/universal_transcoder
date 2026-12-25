@@ -31,30 +31,30 @@ from universal_transcoder.auxiliars.typing import ArrayLike
 from universal_transcoder.auxiliars.typing import JaxArray
 
 
-def energy_calculation(speaker_signals: ArrayLike) -> JaxArray:
-    """Function to obtain the energy of each virtual source of a cloud of points in an output
-    layout out from the coded channel gains
+def pressure_calculation(speaker_signals: ArrayLike) -> JaxArray:
+    """Function to obtain the real and imaginary pressure of a virtual source in an output
+    layout out of the coded channel gains
 
     Args:
         speaker_signals (Array): speaker signals (P speakers) resulting from decoding
                 the input set of encoded L directions (LxP size)
 
     Returns:
-        energy (jax Array): contains the energy values for each virtual source (1xL)
+        pressure (jax Array): contains the real pressure values for each virtual source (1xL)
     """
 
-    # Calculate energy
-    energy = jnp.array(jnp.sum(speaker_signals**2, axis=1), dtype=jnp.float32)
+    # Calculate pressure
+    pressure = jnp.sum(jnp.asarray(speaker_signals), axis=1)
 
-    return energy
+    return pressure
 
 
-def intensity_calculation(
+def velocity_calculation(
     speaker_signals: ArrayLike,
     output_layout: MyCoordinates,
 ) -> JaxArray:
-    """Function to obtain the intensity of each virtual source of a cloud of points in an output
-    layout out from the coded channel gains
+    """Function to obtain the real and imaginary velocity of a virtual source in an
+    output layout out of the coded channel gains
 
     Args:
         speaker_signals (Array): speaker signals (P speakers) resulting from decoding
@@ -62,30 +62,30 @@ def intensity_calculation(
         output_layout (MyCoordinates): positions of output speaker layout: (P speakers)
 
     Returns:
-        intensity (jax array): intensity vector for each virtual source,
+        velocity (jax.numpy array): real velocity vector for each virtual source,
                 cartesian coordinates (Lx3)
     """
 
-    # Energy calculation
-    energy = energy_calculation(speaker_signals)
+    # Pressure calculation
+    pressure = pressure_calculation(speaker_signals)
 
     # Cardinal coordinates - unitary vectors of output speakers - Ui
     U = output_layout.cart()
 
-    # Intensity
-    aux = jnp.dot(speaker_signals**2, U)
-    intensity = jnp.array((1 / (energy + jnp.finfo(float).eps)).reshape(-1, 1) * aux)
+    # Velocity
+    aux = jnp.dot(speaker_signals, U)
+    velocity = jnp.array((1 / (pressure + jnp.finfo(float).eps)).reshape(-1, 1) * aux)
 
-    return intensity
+    return velocity
 
 
-def radial_I_calculation(
+def radial_V_calculation(
     cloud_points: MyCoordinates,
     speaker_signals: ArrayLike,
     output_layout: MyCoordinates,
 ) -> JaxArray:
-    """Function to obtain the radial intensity of each virtual source of a cloud of points in an output
-    layout out from the coded channel gains
+    """Function to obtain the real and imag radial velocity of each virtual source of a cloud of
+    points in an output layout out from the coded channel gains
 
     Args:
         cloud_points (MyCoordinates): position of the virtual sources pyfar.Coordinates (L sources)
@@ -94,28 +94,28 @@ def radial_I_calculation(
         output_layout (MyCoordinates): positions of output speaker layout: (P speakers)
 
     Returns:
-        radial_intensity (jax.numpy array): contains the radial intensity values for each virtual
+        radial_velocity (jax array): contains the real adial velocity values for each virtual
                 source (1xL)
     """
-    # Intensity calculation
-    intensity = intensity_calculation(speaker_signals, output_layout)
+    # Velocity calculation
+    velocity = velocity_calculation(speaker_signals, output_layout)
 
     # Cardinal coordinates direction virtual source - Vj
     V = cloud_points.cart()
 
-    # Scalar product of intensity and V
-    radial_intensity = jnp.sum(jnp.multiply(intensity, V), axis=1)
+    # Scalar product of velocity and V
+    radial_velocity = jnp.sum(jnp.multiply(velocity, V), axis=1)
 
-    return radial_intensity
+    return radial_velocity
 
 
-def transverse_I_calculation(
+def transversal_V_calculation(
     cloud_points: MyCoordinates,
     speaker_signals: ArrayLike,
     output_layout: MyCoordinates,
 ) -> JaxArray:
-    """Function to obtain the transverse intensity of each virtual source of a cloud of points in an output
-    layout out from the coded channel gains
+    """Function to obtain the real and imaginary transverse velocity of each virtual source of a cloud of
+    points in an output layout out from the coded channel gains
 
     Args:
         cloud_points (MyCoordinates): position of the virtual sources pyfar.Coordinates (L sources)
@@ -124,49 +124,18 @@ def transverse_I_calculation(
         output_layout (MyCoordinates): positions of output speaker layout: (P speakers)
 
     Returns:
-        transversal_intensity (jax.numpy array): contains the transversal intensity values for each virtual
+        transversal_velocity (jax array): contains the real transversal velocity values for each virtual
                 source (1xL)
     """
-    # Intensity calculation
-    intensity = intensity_calculation(speaker_signals, output_layout)
+    # Velocity calculation
+    velocity = velocity_calculation(speaker_signals, output_layout)
 
     # Cardinal coordinates direction virtual source - Vj
     V = cloud_points.cart()
 
-    # Vectorial product of intensity and V
-    transverse_intensity = jnp.array(
-        jnp.linalg.norm(jnp.cross(intensity, V, axis=1), axis=1)
+    # Vectorial product of velocity and V
+    transverse_velocity = jnp.array(
+        jnp.linalg.norm(jnp.cross(velocity, V, axis=1), axis=1)
     )
 
-    return transverse_intensity
-
-
-def angular_error(radial: ArrayLike, transverse: ArrayLike) -> JaxArray:
-    """Function to obtain the angular error of each virtual source of a cloud of points given the
-    radial and transverse components of the intensity
-
-    Args:
-        radial (array): contains the radial intensity values for each virtual source (1xL)
-        transverse (array): contains the transversal intensity values for each virtual source (1xL)
-
-    Returns:
-        error (jax array): contains the angular error values for each virtual source (1xL)
-    """
-    tan = jnp.abs(transverse) / jnp.abs(radial)
-    error_rad = jnp.arctan(tan)  # -pi/2 to pi/2
-    error = jnp.degrees(error_rad)  # to degrees
-    return error
-
-
-def width_angle(intensity: ArrayLike) -> JaxArray:
-    """Function to obtain the width of each virtual source of a cloud of points given the
-    radial component of the intensity
-
-    Args:
-        intensity (array): contains the radial intensity values for each virtual source (1xL)
-
-    Returns:
-        width (array): contains the width values for each virtual source (1xL) in degrees
-    """
-    width = jnp.degrees(jnp.arccos(jnp.abs(intensity)))
-    return width
+    return transverse_velocity

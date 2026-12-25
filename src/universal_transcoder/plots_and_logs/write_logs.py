@@ -34,7 +34,10 @@ import matplotlib.pyplot as plt
 import numpy as np
 
 import cartopy.crs as ccrs
-from universal_transcoder.plots_and_logs.plot_utils import setup_cartopy_axes
+from universal_transcoder.plots_and_logs.plot_utils import (
+    set_global_if_flat,
+    setup_cartopy_axes,
+)
 
 from universal_transcoder.auxiliars.my_coordinates import MyCoordinates
 from universal_transcoder.auxiliars.typing import Array
@@ -145,7 +148,7 @@ def write_optimization_log(
     optimization_log["n_it"] = optimization_result.nit
     optimization_log["success"] = optimization_result.success
     optimization_log["message"] = optimization_result.message
-    optimization_log["final_cost_value"] = optimization_result.fun
+    optimization_log["final_cost_value"] = float(optimization_result.fun)
 
     data = copy.deepcopy(current_state.__dict__)
     del data["cloud_points"]
@@ -198,6 +201,7 @@ def write_optimization_log(
         transform=ccrs.PlateCarree(),
     )
     ax3.set_title("Cloud of points")
+    set_global_if_flat(ax3, x, y)
 
 
     # Plot 3 - Output Layout
@@ -226,6 +230,7 @@ def write_optimization_log(
         transform=ccrs.PlateCarree(),
     )
     ax4.set_title("Output layout")
+    set_global_if_flat(ax4, x, y)
 
 
     plt.subplots_adjust(hspace=1, wspace=0.5)
@@ -236,12 +241,12 @@ def write_optimization_log(
         path = os.path.join("saved_results", results_file_name)
         full_path = os.path.join(path, file_name)
         os.makedirs(path, exist_ok=True)
-        plt.savefig(full_path, dpi=300)
 
-        # Optimisation log
-        full_path = os.path.join(path, "optimization_log.json")
-        with open(full_path, "w") as file:
+        # Optimisation log, written before the plot
+        with open(os.path.join(path, "optimization_log.json"), "w") as file:
             json.dump(optimization_log, file)
+
+        plt.savefig(full_path, dpi=300)
 
     if show_results:
         print("\n\n\n OPTIMIZATION LOG \n", json.dumps(optimization_log, indent=2))

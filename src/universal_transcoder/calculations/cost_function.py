@@ -141,14 +141,14 @@ class State:
         asymmetry_quad = jnp.real(asymmetry_quad)
         asymmetry_lin = jnp.real(asymmetry_lin)
         # Minimize gains
-        total_gains_lin = jnp.sum(
-            jnp.abs(flatten_transcoding_matrix)
-            > (10 ** (3.0 / 20))  # try to limit boost to X dBs
-        )  # try to stay below +6dB of gain
-        total_gains_quad = jnp.sum(
-            jnp.abs(flatten_transcoding_matrix) ** 2
-            > (10 ** (3.0 / 10))  # try to limit boost to X dBs
-        )  # try to stay below +6dB of gain
+        # Excess of each gain of the transcoding matrix over +3 dB, zero below.
+        # A count of the gains over the limit has no gradient, so the
+        # optimization cannot reduce it.
+        gains_excess = jnp.maximum(
+            jnp.abs(flatten_transcoding_matrix) - 10 ** (3.0 / 20), 0.0
+        )
+        total_gains_lin = jnp.sum(gains_excess)
+        total_gains_quad = jnp.sum(gains_excess**2)
 
         # Calculate individual cost functions
         self.n = jnp.size(energy)
