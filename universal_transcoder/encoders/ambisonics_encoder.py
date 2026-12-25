@@ -105,150 +105,47 @@ def ambisonics_encoder(point: MyCoordinates, n: int) -> NpArray:
             math.sqrt(5 / 8) * math.cos(3 * theta) * math.cos(phi) ** 3
         )  # P
 
+    # Orders 4 and 5. y<l><m> is the elevation part shared by channels (l, -m)
+    # and (l, m): sqrt((2 - delta_m0) * (l - m)! / (l + m)!) * P_l^m(sin(phi)),
+    # SN3D, associated Legendre functions without the Condon-Shortley phase
+    s = math.sin(phi)
+    c = math.cos(phi)
+
     # 4 - order
     if n >= 4:
-        encoder_matrix.append(
-            math.sqrt(35.0 / 2.0)
-            * 3.0
-            / 8.0
-            * math.sin(4.0 * theta)
-            * math.cos(phi) ** 4
-        )  # (4,-4)
-        encoder_matrix.append(
-            math.sqrt(35.0)
-            * 3.0
-            / 4.0
-            * math.sin(3.0 * theta)
-            * math.sin(phi)
-            * math.cos(phi) ** 3
-        )  # (4,-3)
-        encoder_matrix.append(
-            math.sqrt(5.0 / 2.0)
-            / 4.0
-            * (
-                -3.0 * math.sin(2.0 * theta) * math.sin(phi) * math.cos(phi) ** 3
-                + 21.0 * math.sin(2.0 * theta) * math.sin(phi) ** 2 * math.cos(phi) ** 2
-            )
-        )  # (4,-2)
-        encoder_matrix.append(
-            math.sqrt(5.0)
-            / 4.0
-            * (
-                21.0 * math.sin(theta) * math.cos(phi) * math.sin(phi) ** 3
-                - 9.0 * math.sin(theta) * math.cos(phi) * math.sin(phi)
-            )
-        )  # (4,-1)
-        encoder_matrix.append(
-            3.0 / 64.0 * (20.0 * math.cos(2.0 * phi) - 35.0 * math.cos(4.0 * phi) - 9.0)
-        )  # (4,-0)
-        encoder_matrix.append(
-            math.sqrt(5.0)
-            / 4.0
-            * (
-                21.0 * math.cos(theta) * math.cos(phi) * math.sin(phi) ** 3
-                - 9.0 * math.cos(theta) * math.cos(phi) * math.sin(phi)
-            )
-        )  # (4, 1)
-        encoder_matrix.append(
-            math.sqrt(5.0 / 2.0)
-            / 4.0
-            * (
-                -3.0 * math.cos(2.0 * theta) * math.sin(phi) * math.cos(phi) ** 3
-                + 21.0 * math.cos(2.0 * theta) * math.sin(phi) ** 2 * math.cos(phi) ** 2
-            )
-        )  # (4, 2)
-        encoder_matrix.append(
-            math.sqrt(35.0)
-            * 3.0
-            / 4.0
-            * math.cos(3.0 * theta)
-            * math.sin(phi)
-            * math.cos(phi) ** 3
-        )  # (4, 3)
-        encoder_matrix.append(
-            math.sqrt(35.0 / 2.0)
-            * 3.0
-            / 8.0
-            * math.cos(4.0 * theta)
-            * math.cos(phi) ** 4
-        )  # (4, 4)
+        y44 = math.sqrt(35.0) / 8.0 * c**4
+        y43 = math.sqrt(70.0) / 4.0 * s * c**3
+        y42 = math.sqrt(5.0) / 4.0 * (7.0 * s**2 - 1.0) * c**2
+        y41 = math.sqrt(10.0) / 4.0 * (7.0 * s**3 - 3.0 * s) * c
+        y40 = (35.0 * s**4 - 30.0 * s**2 + 3.0) / 8.0
+        encoder_matrix.append(y44 * math.sin(4.0 * theta))  # (4,-4)
+        encoder_matrix.append(y43 * math.sin(3.0 * theta))  # (4,-3)
+        encoder_matrix.append(y42 * math.sin(2.0 * theta))  # (4,-2)
+        encoder_matrix.append(y41 * math.sin(theta))  # (4,-1)
+        encoder_matrix.append(y40)  # (4, 0)
+        encoder_matrix.append(y41 * math.cos(theta))  # (4, 1)
+        encoder_matrix.append(y42 * math.cos(2.0 * theta))  # (4, 2)
+        encoder_matrix.append(y43 * math.cos(3.0 * theta))  # (4, 3)
+        encoder_matrix.append(y44 * math.cos(4.0 * theta))  # (4, 4)
 
     # 5 - order
     if n >= 5:
-        encoder_matrix.append(
-            3.0 / 16.0 * math.sqrt(77.0) * math.sin(5.0 * theta) * math.cos(phi) ** 5
-        )  # (5,-5)
-        encoder_matrix.append(
-            3.0
-            / 8.0
-            * math.sqrt(385.0 / 2.0)
-            * math.sin(4.0 * theta)
-            * math.sin(phi)
-            * math.cos(phi) ** 4
-        )  # (5,-4)
-        encoder_matrix.append(
-            math.sqrt(385.0)
-            / 16.0
-            * (9.0 * math.sin(3.0 * theta) * math.cos(phi) ** 3 * math.sin(phi) ** 2)
-        )  # (5, -3)
-        encoder_matrix.append(
-            math.sqrt(1155.0 / 2.0)
-            / 4.0
-            * (
-                3.0 * math.sin(2.0 * theta) * math.cos(phi) ** 2 * math.sin(phi) ** 3
-                - math.sin(2.0 * theta) * math.cos(phi) ** 2 * math.sin(phi)
-            )
-        )  # (5,-2)
-        encoder_matrix.append(
-            math.sqrt(165.0 / 2.0)
-            / 8.0
-            * (
-                math.sin(theta) * math.cos(phi)
-                - 7.0 * math.sin(theta) * math.cos(phi) * math.sin(phi) ** 2
-                + 21.0 * math.sin(theta) * math.cos(phi) * math.sin(phi) ** 4
-            )
-        )  # (5,-1)
-        encoder_matrix.append(
-            math.sqrt(11.0)
-            / 8.0
-            * (
-                15.0 * math.sin(phi)
-                - 70.0 * math.sin(phi) ** 3
-                + 63.0 * math.sin(phi) ** 5
-            )
-        )  # (5, 0)
-        encoder_matrix.append(
-            math.sqrt(165.0 / 2.0)
-            / 8.0
-            * (
-                math.cos(theta) * math.cos(phi)
-                - 7.0 * math.cos(theta) * math.cos(phi) * math.sin(phi) ** 2
-                + 21.0 * math.cos(theta) * math.cos(phi) * math.sin(phi) ** 4
-            )
-        )  # (5, 1)
-        encoder_matrix.append(
-            math.sqrt(1155.0 / 2.0)
-            / 4.0
-            * (
-                3.0 * math.cos(2.0 * theta) * math.cos(phi) ** 2 * math.sin(phi) ** 3
-                - math.cos(2.0 * theta) * math.cos(phi) ** 2 * math.sin(phi)
-            )
-        )  # (5, 2)
-        encoder_matrix.append(
-            math.sqrt(385.0)
-            / 16.0
-            * (9.0 * math.cos(3.0 * theta) * math.cos(phi) ** 3 * math.sin(phi) ** 2)
-        )  # (5, 3)
-        encoder_matrix.append(
-            3.0
-            / 8.0
-            * math.sqrt(385.0 / 2.0)
-            * math.cos(4.0 * theta)
-            * math.sin(phi)
-            * math.cos(phi) ** 4
-        )  # (5, 4)
-        encoder_matrix.append(
-            3.0 / 16.0 * math.sqrt(77.0) * math.cos(5.0 * theta) * math.cos(phi) ** 5
-        )  # (5, 5)
+        y55 = 3.0 * math.sqrt(14.0) / 16.0 * c**5
+        y54 = 3.0 * math.sqrt(35.0) / 8.0 * s * c**4
+        y53 = math.sqrt(70.0) / 16.0 * (9.0 * s**2 - 1.0) * c**3
+        y52 = math.sqrt(105.0) / 4.0 * (3.0 * s**3 - s) * c**2
+        y51 = math.sqrt(15.0) / 8.0 * (21.0 * s**4 - 14.0 * s**2 + 1.0) * c
+        y50 = (63.0 * s**5 - 70.0 * s**3 + 15.0 * s) / 8.0
+        encoder_matrix.append(y55 * math.sin(5.0 * theta))  # (5,-5)
+        encoder_matrix.append(y54 * math.sin(4.0 * theta))  # (5,-4)
+        encoder_matrix.append(y53 * math.sin(3.0 * theta))  # (5,-3)
+        encoder_matrix.append(y52 * math.sin(2.0 * theta))  # (5,-2)
+        encoder_matrix.append(y51 * math.sin(theta))  # (5,-1)
+        encoder_matrix.append(y50)  # (5, 0)
+        encoder_matrix.append(y51 * math.cos(theta))  # (5, 1)
+        encoder_matrix.append(y52 * math.cos(2.0 * theta))  # (5, 2)
+        encoder_matrix.append(y53 * math.cos(3.0 * theta))  # (5, 3)
+        encoder_matrix.append(y54 * math.cos(4.0 * theta))  # (5, 4)
+        encoder_matrix.append(y55 * math.cos(5.0 * theta))  # (5, 5)
 
     return np.asarray(encoder_matrix)
