@@ -44,21 +44,27 @@ def vbap_2D_encoder(point: MyCoordinates, layout: MyCoordinates):
                 as was introduced in the input layout
     """
 
-    theta = point.sph_deg()[0][0]
-    layout_sph = layout.get_sph(convention="top_elev", unit="deg")[:, 0]  # only thetas
+    # Source and speakers azimuth in the same range, [0º,360º)
+    theta = point.get_sph(convention="top_elev", unit="deg")[0][0] % 360
+    layout_sph = layout.get_sph(convention="top_elev", unit="deg")[:, 0] % 360
     layout_sph_sorted = np.sort(layout_sph)  # Sort in ascending azimut order
     sort_positions = np.argsort(layout_sph)  # Save original positions
 
     # Pair selection
     pair = None
-    # Check all pair of speakers in the array
-    for i in range(len(layout_sph_sorted) - 1):
-        if theta >= layout_sph_sorted[i] and theta <= layout_sph_sorted[i + 1]:
-            pair = (
-                sort_positions[i],
-                sort_positions[i + 1],
-            )  # Assign original positions
-            break
+    arc_min = None
+    n_speakers = len(layout_sph_sorted)
+    # Check all pairs of adjacent speakers in the array, including the one
+    # formed by the last and the first speaker
+    for i in range(n_speakers):
+        j = (i + 1) % n_speakers
+        arc = (layout_sph_sorted[j] - layout_sph_sorted[i]) % 360
+        offset = (theta - layout_sph_sorted[i]) % 360
+        # A source on a speaker belongs to two pairs: keep the narrowest one,
+        # which is never the pair of two opposite speakers
+        if offset <= arc and (arc_min is None or arc < arc_min):
+            pair = (sort_positions[i], sort_positions[j])  # Assign original positions
+            arc_min = arc
 
     # If no pair was selected, then first and last speaker form a pair
     if pair is None:

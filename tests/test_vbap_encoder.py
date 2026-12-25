@@ -181,3 +181,50 @@ def test_vbap_2D_encoder3():
     speaker_gains = vbap_2D_encoder(virtual, layout)
     expected_gains = np.array([0.5, 0, 0, 0, 0, 0, 0.5])
     np.testing.assert_allclose(speaker_gains, expected_gains, atol=1e-15)
+
+
+def _quad_layout():
+    return MyCoordinates.mult_points(
+        np.array([(-30.0, 0, 1), (30.0, 0, 1), (-110.0, 0, 1), (110.0, 0, 1)])
+    )
+
+
+def _vbap_2D_reference(azimuth, speaker_a, speaker_b):
+    """Gains of a 2D pair, sum-normalised, from the tangent-free closed form"""
+    g_a = np.sin(np.radians(speaker_b - azimuth))
+    g_b = np.sin(np.radians(azimuth - speaker_a))
+    return g_a / (g_a + g_b), g_b / (g_a + g_b)
+
+
+# Negative azimuths: the source must use the pair of speakers that encloses it
+def test_vbap_2D_encoder_negative_azimuth_side():
+    speaker_gains = vbap_2D_encoder(MyCoordinates.point(-60, 0), _quad_layout())
+    g_back, g_front = _vbap_2D_reference(-60, -110, -30)
+    expected_gains = np.array([g_front, 0, g_back, 0])
+    np.testing.assert_allclose(speaker_gains, expected_gains, atol=1e-12)
+
+
+def test_vbap_2D_encoder_negative_azimuth_back():
+    speaker_gains = vbap_2D_encoder(MyCoordinates.point(-160, 0), _quad_layout())
+    g_left, g_right = _vbap_2D_reference(200, 110, 250)
+    expected_gains = np.array([0, 0, g_right, g_left])
+    np.testing.assert_allclose(speaker_gains, expected_gains, atol=1e-12)
+
+
+def test_vbap_2D_encoder_front_wrap():
+    layout = _quad_layout()
+    for azimuth in (20, -10):
+        speaker_gains = vbap_2D_encoder(MyCoordinates.point(azimuth, 0), layout)
+        g_right, g_left = _vbap_2D_reference(azimuth, -30, 30)
+        expected_gains = np.array([g_right, g_left, 0, 0])
+        np.testing.assert_allclose(speaker_gains, expected_gains, atol=1e-12)
+
+
+def test_vbap_2D_encoder_on_speaker_all_around():
+    azimuths = [-30.0, 30.0, -110.0, 110.0]
+    layout = _quad_layout()
+    for index, azimuth in enumerate(azimuths):
+        speaker_gains = vbap_2D_encoder(MyCoordinates.point(azimuth, 0), layout)
+        expected_gains = np.zeros(4)
+        expected_gains[index] = 1
+        np.testing.assert_allclose(speaker_gains, expected_gains, atol=1e-12)
