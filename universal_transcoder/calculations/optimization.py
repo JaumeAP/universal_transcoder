@@ -24,6 +24,7 @@ NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVE
 POSSIBILITY OF SUCH DAMAGE.
 """
 
+import os
 import time
 from typing import Dict, Any
 from pathlib import Path
@@ -47,6 +48,8 @@ from universal_transcoder.plots_and_logs.write_logs import (
     write_optimization_log,
     save_results,
 )
+
+os.environ["JAX_ENABLE_X64"] = "1"
 
 
 def optimize(info: Dict[str, Any]) -> NpArray:

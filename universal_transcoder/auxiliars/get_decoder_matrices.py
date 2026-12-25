@@ -24,6 +24,7 @@ NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVE
 POSSIBILITY OF SUCH DAMAGE.
 """
 
+import os
 from math import sqrt
 
 import jax.numpy as jnp
@@ -34,6 +35,8 @@ from universal_transcoder.auxiliars.my_coordinates import MyCoordinates
 from universal_transcoder.encoders.ambisonics_encoder import ambisonics_encoder
 from universal_transcoder.encoders.vbap_encoder import vbap_2D_encoder
 from universal_transcoder.encoders.vbap_encoder import vbap_3D_encoder
+
+os.environ["JAX_ENABLE_X64"] = "1"
 
 
 # VBAP
