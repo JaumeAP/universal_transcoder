@@ -25,6 +25,7 @@ POSSIBILITY OF SUCH DAMAGE.
 """
 
 import time
+import warnings
 from typing import Dict, Any
 from pathlib import Path
 
@@ -197,6 +198,21 @@ def bfgs_optim(
         method="BFGS",
         callback=callback_func,
     )
+
+    # BFGS can stop without reaching its tolerance. The sparsity terms and the
+    # linear terms of the cost function are not differentiable where a gain is
+    # zero, and a minimum on such a point ends like this.
+    if not optimization_result.success:
+        warnings.warn(
+            "BFGS stopped without meeting its convergence tolerance after "
+            f"{optimization_result.nit} iterations: {optimization_result.message} "
+            f"Final cost {float(optimization_result.fun):.6g}, gradient norm "
+            f"{float(np.linalg.norm(optimization_result.jac)):.3g}. "
+            "This is expected with sparsity or linear terms, which are not "
+            "differentiable where a gain is zero; otherwise check the result.",
+            RuntimeWarning,
+            stacklevel=3,
+        )
 
     # Final flatten optimised matrix
     dec_matrix_bfgs = optimization_result.x
