@@ -4,15 +4,9 @@ from pathlib import Path
 
 import numpy as np
 
+from posicions import AGUTS, OBJECTES
 from universal_transcoder.auxiliars.my_coordinates import MyCoordinates
 from universal_transcoder.calculations.optimization import optimize
-
-# (azimut, elevacio) en graus, azimut positiu = esquerra
-AGUTS = [(30, 0), (-30, 0), (90, 0), (-90, 0), (150, 0), (-150, 0),
-         (45, 35), (-45, 35), (135, 35), (-135, 35)]
-OBJECTES = [(0, 0), (30, 0), (-30, 0), (70, 0), (-70, 0), (110, 0), (-110, 0),
-            (150, 0), (-150, 0), (180, 0), (45, 35), (-45, 35), (90, 35),
-            (-90, 35), (135, 35), (-135, 35)]
 
 
 def coords(positions):
